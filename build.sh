@@ -63,6 +63,11 @@ fi
 mkdir -p out
 make O=out ARCH=arm64 $DEFCONFIG
 
+if [[ -d "include/config" || -d "include/generated" ]]; then
+	echo "Cleaning up old include/config and include/generated directories..."
+	rm -rf include/config include/generated
+fi
+
 echo -e "\nStarting compilation...\n"
 make -j$(nproc --all) O=out ARCH=arm64 CC=clang LD=ld.lld AS=llvm-as AR=llvm-ar NM=llvm-nm OBJCOPY=llvm-objcopy OBJDUMP=llvm-objdump STRIP=llvm-strip CROSS_COMPILE=aarch64-linux-gnu- CROSS_COMPILE_COMPAT=arm-linux-gnueabi- LLVM=1 LLVM_IAS=1 DTC_EXT=dtc Image.gz dtb.img dtbo.img 2> >(tee log.txt >&2) || exit $?
 
@@ -125,9 +130,14 @@ if [ -f "$kernel" ] && [ -f "$dtb" ] && [ -f "$dtbo" ]; then
 		adb push "$ZIPNAME" /sdcard/
 		echo -e "\nRebooting to recovery..."
 		adb reboot recovery
+		# wait adb shell to succeed
+		echo -e "\nWaiting for device..."
+		while ! adb shell 'echo "adb connected"'; do
+			sleep 1
+		done
 		sleep 5
-		adb wait-for-device
-		adb shell twrp install /sdcard/"$ZIPNAME"
+		echo -e "\nFlashing..."
+		adb shell twrp install /sdcard/$ZIPNAME
 		echo -e "\nFlashing done! Rebooting system..."
 		adb shell twrp reboot system
 		echo -e "\nDone!"

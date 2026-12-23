@@ -112,7 +112,7 @@ static void LZ4_putPositionOnHash(
 	}
 	case byU16:
 	{
-		U16 *hashTable = (U16 *) tableBase;
+	U16 *hashTable = (U16 *) tableBase;
 
 		hashTable[h] = (U16)(p - srcBase);
 		return;
